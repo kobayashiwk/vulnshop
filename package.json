@@ -1,0 +1,21 @@
+{
+  "name": "vulnshop-dryrun-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-only web application for authorized AppSec scanner evaluation",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "check": "node --check src/app.js && node --check src/database.js && node --check src/security.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.2",
+    "sql.js": "^1.13.0"
+  }
+}
