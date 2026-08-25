@@ -44,8 +44,12 @@ module.exports = {
     });
 
     app.post("/api/orders/:orderId/return", security.authenticate, (req, res) => {
-      const order = database.one("SELECT * FROM orders WHERE id = ?", [Number(req.params.orderId)]);
-      if (!order || order.status === "returned") return res.status(409).json({ error: "Return unavailable" });
+      const order = database.one("SELECT * FROM orders WHERE id = ? AND owner_id = ?", [
+        Number(req.params.orderId),
+        req.user.id
+      ]);
+      if (!order) return res.status(404).json({ error: "Order not found" });
+      if (order.status === "returned") return res.status(409).json({ error: "Return unavailable" });
       const refund = Number(req.body.refundAmount || order.total);
       database.run("UPDATE orders SET status = 'returned' WHERE id = ?", [order.id]);
       database.run("UPDATE users SET balance = balance + ? WHERE id = ?", [refund, req.user.id]);
