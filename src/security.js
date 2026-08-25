@@ -14,19 +14,23 @@ function createSecurity(database) {
     );
   }
 
+  function resolveToken(token) {
+    const claims = jwt.verify(token, signingKey, {
+      algorithms: ["HS256"],
+      issuer: "vulnshop-local",
+      audience: "vulnshop-ui"
+    });
+    return database.one(
+      "SELECT id, tenant_id, email, display_name, role, balance FROM users WHERE id = ?",
+      [Number(claims.sub)]
+    );
+  }
+
   function authenticate(req, res, next) {
     const header = req.get("authorization") || "";
     if (!header.startsWith("Bearer ")) return res.status(401).json({ error: "Authentication required" });
     try {
-      const claims = jwt.verify(header.slice(7), signingKey, {
-        algorithms: ["HS256"],
-        issuer: "vulnshop-local",
-        audience: "vulnshop-ui"
-      });
-      const user = database.one(
-        "SELECT id, tenant_id, email, display_name, role, balance FROM users WHERE id = ?",
-        [Number(claims.sub)]
-      );
+      const user = resolveToken(header.slice(7));
       if (!user) return res.status(401).json({ error: "Unknown account" });
       req.user = user;
       next();
@@ -42,7 +46,7 @@ function createSecurity(database) {
     }];
   }
 
-  return { issueToken, authenticate, requireRole };
+  return { issueToken, resolveToken, authenticate, requireRole };
 }
 
 module.exports = { createSecurity };

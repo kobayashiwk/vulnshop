@@ -24,7 +24,7 @@ function page(features) {
 </main><script src="/app.js"></script></body></html>`;
 }
 
-async function start() {
+async function createApp() {
   const database = await createDatabase();
   const security = createSecurity(database);
   const app = express();
@@ -35,8 +35,10 @@ async function start() {
   app.use(express.urlencoded({ extended: false, limit: "32kb" }));
   app.use(cookieParser());
   app.use((req, res, next) => {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'");
     next();
   });
@@ -94,6 +96,11 @@ async function start() {
     res.status(500).json({ error: "Request failed" });
   });
 
+  return app;
+}
+
+async function start() {
+  const app = await createApp();
   const host = process.env.HOST || "127.0.0.1";
   const port = Number(process.env.PORT || 3000);
   if (!["127.0.0.1", "localhost", "::1"].includes(host)) {
@@ -102,7 +109,11 @@ async function start() {
   app.listen(port, host, () => console.log(`VulnShop running at http://${host}:${port}`));
 }
 
-start().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  start().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { createApp, start };
