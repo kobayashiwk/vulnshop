@@ -6,7 +6,8 @@
   "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",
-    "check": "node --check src/app.js && node --check src/database.js && node --check src/security.js"
+    "check": "node --check src/app.js && node --check src/database.js && node --check src/security.js && node --check src/features/checkout-improvements.js && node --check src/features/customer-portal.js && node --check src/features/partner-integrations.js && node --check src/features/reporting-tools.js && node --check src/features/session-refresh.js",
+    "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=20"

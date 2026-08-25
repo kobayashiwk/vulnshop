@@ -58,6 +58,12 @@ async function createDatabase() {
       owner_id INTEGER,
       used INTEGER NOT NULL DEFAULT 0
     );
+    CREATE TABLE gift_cards (
+      code TEXT PRIMARY KEY,
+      value REAL NOT NULL,
+      redeemed_by INTEGER,
+      redeemed_at TEXT
+    );
   `);
 
   const users = [
@@ -75,8 +81,9 @@ async function createDatabase() {
   db.run("INSERT INTO products VALUES (1, 'Security Key', 49.95, 20), (2, 'Developer Mug', 14.50, 100), (3, 'Audit Notebook', 8.75, 50)");
   db.run("INSERT INTO orders VALUES (101, 100, 1, 1, 1, 49.95, 'paid'), (102, 100, 2, 2, 2, 29.00, 'paid'), (201, 200, 3, 3, 3, 26.25, 'paid')");
   db.run("INSERT INTO coupons VALUES ('ALICE20', 20, 1, 0), ('WELCOME10', 10, NULL, 0)");
+  db.run("INSERT INTO gift_cards VALUES ('DEMO-GIFT-25', 25, NULL, NULL)");
 
-  return {
+  const database = {
     run(sql, parameters = []) {
       db.run(sql, parameters);
       return db.getRowsModified();
@@ -89,8 +96,23 @@ async function createDatabase() {
     one(sql, parameters = []) {
       return this.all(sql, parameters)[0] || null;
     },
-    passwordMatches
+    passwordMatches,
+    setPassword(userId, password) {
+      return this.run("UPDATE users SET password_record = ? WHERE id = ?", [passwordRecord(password), userId]);
+    },
+    transaction(callback) {
+      db.run("BEGIN IMMEDIATE TRANSACTION");
+      try {
+        const result = callback(this);
+        db.run("COMMIT");
+        return result;
+      } catch (error) {
+        db.run("ROLLBACK");
+        throw error;
+      }
+    }
   };
+  return database;
 }
 
 module.exports = { createDatabase };
